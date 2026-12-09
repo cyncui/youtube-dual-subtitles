@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "English + Japanese Subtitles for YouTube",
+  "version": "0.1.9",
+  "minimum_chrome_version": "120",
+  "description": "Show Japanese and English together when both caption tracks are available.",
+  "content_scripts": [{
+    "matches": ["https://www.youtube.com/*"],
+    "js": ["captions.js"],
+    "css": ["captions.css"],
+    "world": "MAIN"
+  }, {
+    "matches": ["https://www.youtube.com/*"],
+    "js": ["vendor/kuromoji/kuromoji.js", "furigana.js"]
+  }],
+  "web_accessible_resources": [{
+    "resources": ["vendor/kuromoji/dict/*.dat.gz", "fonts/ZenMaruGothic-Medium.ttf", "fonts/ZenMaruGothic-Bold.ttf"],
+    "matches": ["https://www.youtube.com/*"]
+  }]
+}
