@@ -43,30 +43,66 @@
     });
     if (!response.ok) throw new Error('Caption request failed');
     const body = (await response.text()).trim();
-    const cues = body.startsWith('<') ? parseXmlCues(body) : parseJsonCues(body);
+    const splitTimedCues = url.searchParams.get('lang')?.split('-')[0] === 'ja';
+    const cues = body.startsWith('<') ? parseXmlCues(body, splitTimedCues) : parseJsonCues(body, splitTimedCues);
     if (!cues.length) throw new Error('Empty caption track');
     return cues.sort((a, b) => a.start - b.start);
   }
 
-  function parseXmlCues(body) {
+  function parseXmlCues(body, splitTimedCues) {
     const xml = new DOMParser().parseFromString(body, 'text/xml');
-    return Array.from(xml.querySelectorAll('transcript > text, timedtext body > p'), node => {
+    return Array.from(xml.querySelectorAll('transcript > text, timedtext body > p')).flatMap(node => {
       const seconds = node.tagName === 'text';
       const scale = seconds ? 1000 : 1;
       const start = Number(node.getAttribute(seconds ? 'start' : 't')) * scale;
       const end = start + Number(node.getAttribute(seconds ? 'dur' : 'd')) * scale;
-      return { start, end, text: node.textContent.trim() };
-    }).filter(cue => cue.text && cue.end > cue.start);
+      const segments = !seconds && splitTimedCues ? Array.from(node.childNodes, child => ({
+        text: child.textContent,
+        offset: child.nodeName === 's' && child.hasAttribute('t') ? Number(child.getAttribute('t')) : undefined,
+      })) : [];
+      return captionChunks(start, end, node.textContent, segments);
+    });
   }
 
-  function parseJsonCues(body) {
+  function parseJsonCues(body, splitTimedCues) {
     const { events } = JSON.parse(body);
     return (events ?? []).flatMap(event => {
-      const text = event.segs?.map(segment => segment.utf8).join('').trim();
+      const text = event.segs?.map(segment => segment.utf8).join('') ?? '';
       const start = event.tStartMs;
       const end = start + event.dDurationMs;
-      return text && Number.isFinite(start) && end > start ? [{ start, end, text }] : [];
+      const segments = splitTimedCues ? (event.segs ?? []).map(segment => ({
+        text: segment.utf8 ?? '', offset: segment.tOffsetMs,
+      })) : [];
+      return captionChunks(start, end, text, segments);
     });
+  }
+
+  function captionChunks(start, end, text, segments) {
+    if (!text.trim() || !Number.isFinite(start) || end <= start || !Number.isFinite(end)) return [];
+    const cues = [];
+    let chunk = '';
+    let chunkStart = start;
+    let lastOffset = 0;
+    for (const segment of segments) {
+      const { offset } = segment;
+      if (segment.text.trim() && Number.isFinite(offset) && offset > lastOffset && start + offset < end) {
+        lastOffset = offset;
+        const line = chunk.trim();
+        if (line && (line.length + segment.text.trim().length > 34 || /[。！？][」』）]*$/u.test(line))) {
+          cues.push({ start: chunkStart, end: start + offset, text: line });
+          chunk = '';
+          chunkStart = start + offset;
+        } else if (!line) {
+          chunkStart = start + offset;
+        }
+      }
+      chunk += segment.text;
+    }
+    if (cues.length) {
+      if (chunk.trim()) cues.push({ start: chunkStart, end, text: chunk.trim() });
+      return cues;
+    }
+    return [{ start, end, text: text.trim() }];
   }
 
   function nativeCaptionURL(entry, id, track) {
