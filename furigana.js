@@ -1,5 +1,5 @@
 (() => {
-  const selector = '#movie_player .cozy-dual-captions > [lang="ja"]';
+  const selector = ':is(#movie_player, .cozy-miruro-player) .cozy-dual-captions > [lang="ja"]';
   const kanji = /[\p{Script=Han}々]/u;
   let tokenizer;
   let captionFonts;
