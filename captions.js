@@ -204,9 +204,9 @@
   }
 
   function refresh() {
-    const id = location.pathname === '/watch' && new URLSearchParams(location.search).get('v');
-    const nextPlayer = id && document.getElementById('movie_player');
-    const nextVideo = nextPlayer ? nextPlayer.querySelector('video.html5-main-video') : null;
+    const id = location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null;
+    const nextPlayer = id ? document.getElementById('movie_player') : null;
+    const nextVideo = nextPlayer?.querySelector('video.html5-main-video') ?? null;
     if (id !== videoId || nextPlayer !== player) {
       reset();
       available = undefined;
