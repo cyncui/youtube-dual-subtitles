@@ -36,6 +36,6 @@ YouTube is a trademark of Google LLC. This extension is independent.
 
 ## Load Japanese subtitles on Miruro
 
-Open an episode on `www.miruro.cx`. Keep English enabled in the player's Captions menu and click **Load Japanese subtitles** in the upper-right corner of the video. Select a UTF-8 `.srt` or `.vtt` for that episode. Japanese appears above the English captions, and you can hover over kanji for readings.
+Open an episode on `www.miruro.cx`. Keep English enabled in the player's Captions menu and click **Load Japanese subtitles** below the video. Select a UTF-8 `.srt` or `.vtt` for that episode. Japanese appears above the English captions, and you can hover over kanji for readings.
 
 Use **Delay (s)** if the timing is off. A positive value shows the Japanese later. Each file stays in the browser tab and clears when you switch episodes.

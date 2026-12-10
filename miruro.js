@@ -9,19 +9,8 @@
       location.pathname + '?' + (new URLSearchParams(location.search).get('ep') ?? '1') : null;
   }
 
-  let embeddedEpisode;
-  if (embedded) {
-    window.addEventListener('message', event => {
-      if (event.origin === miruroOrigin && event.source === window.parent && event.data?.type === 'cozy-miruro-episode') {
-        embeddedEpisode = event.data.episode;
-      }
-    });
-  } else {
-    // The embedded player has its own URL, which stays the same when Miruro switches episodes.
-    setInterval(() => {
-      const frame = document.querySelector('strmcx-embed')?.shadowRoot?.querySelector('iframe');
-      frame?.contentWindow?.postMessage({ type: 'cozy-miruro-episode', episode: episodeAtLocation() }, playerOrigin);
-    }, 500);
+  function embeddedFrame() {
+    return document.querySelector('strmcx-embed')?.shadowRoot?.querySelector('iframe');
   }
 
   const tools = document.createElement('div');
@@ -60,6 +49,23 @@
   let video;
   let cues = [];
   let loadId = 0;
+  let delay = 0;
+  let lastSent;
+
+  if (embedded) {
+    window.addEventListener('message', event => {
+      if (event.origin !== miruroOrigin || event.source !== window.parent || event.data?.type !== 'cozy-miruro-captions') return;
+      ({ episode, cues, delay } = event.data);
+      refresh();
+    });
+    window.parent.postMessage({ type: 'cozy-miruro-ready' }, miruroOrigin);
+  } else {
+    window.addEventListener('message', event => {
+      if (event.origin !== playerOrigin || event.source !== embeddedFrame()?.contentWindow || event.data?.type !== 'cozy-miruro-ready') return;
+      lastSent = undefined;
+      refresh();
+    });
+  }
 
   function parseTime(time) {
     return time.replace(',', '.').split(':').reduce((total, part) => total * 60 + Number(part), 0);
@@ -94,25 +100,36 @@
   }
 
   function refresh() {
-    const id = embedded ? embeddedEpisode : episodeAtLocation();
-    if (episode !== id) {
-      episode = id;
-      clear();
+    if (!embedded) {
+      const id = episodeAtLocation();
+      if (episode !== id) {
+        episode = id;
+        clear();
+      }
+      delay = offset.valueAsNumber || 0;
+      const frame = embeddedFrame()?.contentWindow;
+      if (frame !== lastSent?.frame || episode !== lastSent?.episode || cues !== lastSent?.cues || delay !== lastSent?.delay) {
+        frame?.postMessage({ type: 'cozy-miruro-captions', episode, cues, delay }, playerOrigin);
+        lastSent = { frame, episode, cues, delay };
+      }
+
+      const container = episode ? document.getElementById('player-container') : null;
+      if (container && tools.previousElementSibling !== container) container.after(tools);
+      if (!container) tools.remove();
     }
-    video = id ? document.querySelector('.plyr video, [data-media-player] video, video') : null;
+    video = episode ? document.querySelector('.plyr video, [data-media-player] video, video') : null;
     const nextPlayer = video?.closest('.plyr, [data-media-player], .art-video-player, .video-js') ?? video?.parentElement;
     if (player !== nextPlayer) {
       player?.classList.remove('cozy-miruro-player', 'cozy-miruro-positioned');
-      tools.remove();
       overlay.remove();
       player = nextPlayer;
       if (!player) return;
       if (getComputedStyle(player).position === 'static') player.classList.add('cozy-miruro-positioned');
       player.classList.add('cozy-miruro-player');
-      player.append(overlay, tools);
+      player.append(overlay);
     }
     if (!video) return;
-    const time = video.currentTime - (offset.valueAsNumber || 0);
+    const time = video.currentTime - delay;
     const text = cues.filter(cue => cue.start <= time && time < cue.end).map(cue => cue.text).join('\n');
     if (line.textContent !== text) {
       line.textContent = text;
