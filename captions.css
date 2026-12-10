@@ -1,4 +1,4 @@
-:is(#movie_player, .cozy-miruro-player) {
+#movie_player {
   --cozy-paper: #ffffff;
   --cozy-control: #eeeeee;
   --cozy-control-ink: #0f0f0f;
@@ -70,7 +70,7 @@
   opacity: 0.5;
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-dual-captions {
+#movie_player .cozy-dual-captions {
   position: absolute;
   inset: auto 5% 9%;
   z-index: 40;
@@ -91,7 +91,7 @@
   bottom: max(9%, 60px);
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-dual-captions > div {
+#movie_player .cozy-dual-captions > div {
   padding: .18em .5em;
   border-radius: .24em;
   background: rgb(0 0 0 / 82%);
@@ -99,12 +99,12 @@
   text-wrap: balance;
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-dual-captions > [lang="en"] {
+#movie_player .cozy-dual-captions > [lang="en"] {
   font-size: .8em;
   color: rgb(255 255 255 / 75%);
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-furigana {
+#movie_player .cozy-furigana {
   position: relative;
   pointer-events: auto;
   cursor: help;
@@ -114,17 +114,17 @@
   transition-timing-function: var(--cozy-ease-out);
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-furigana:focus-visible {
+#movie_player .cozy-furigana:focus-visible {
   outline: none;
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-furigana:is(:hover, :focus-visible) {
+#movie_player .cozy-furigana:is(:hover, :focus-visible) {
   color: var(--cozy-reading-paper);
   box-shadow: inset 0 -1px var(--cozy-reading-paper);
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-furigana::before,
-:is(#movie_player, .cozy-miruro-player) .cozy-furigana::after {
+#movie_player .cozy-furigana::before,
+#movie_player .cozy-furigana::after {
   position: absolute;
   left: 50%;
   translate: -50% 3px;
@@ -136,15 +136,15 @@
   transition-timing-function: ease-in;
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-furigana:is(:hover, :focus-visible)::before,
-:is(#movie_player, .cozy-miruro-player) .cozy-furigana:is(:hover, :focus-visible)::after {
+#movie_player .cozy-furigana:is(:hover, :focus-visible)::before,
+#movie_player .cozy-furigana:is(:hover, :focus-visible)::after {
   translate: -50% 0;
   opacity: 1;
   transition-duration: 150ms;
   transition-timing-function: var(--cozy-ease-out);
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-furigana::before {
+#movie_player .cozy-furigana::before {
   content: '';
   bottom: calc(100% + 2px);
   width: 10px;
@@ -153,7 +153,7 @@
   z-index: 2;
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-furigana::after {
+#movie_player .cozy-furigana::after {
   content: attr(data-reading);
   bottom: calc(100% + 7px);
   z-index: 1;
@@ -172,8 +172,8 @@
   white-space: nowrap;
 }
 
-:is(#movie_player, .cozy-miruro-player) .cozy-dual-captions[hidden],
-:is(#movie_player, .cozy-miruro-player) .cozy-dual-captions > div:empty,
+#movie_player .cozy-dual-captions[hidden],
+#movie_player .cozy-dual-captions > div:empty,
 #movie_player.cozy-dual-active .ytp-caption-window-container {
   display: none;
 }
@@ -202,54 +202,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(#movie_player, .cozy-miruro-player) .cozy-furigana::before,
-  :is(#movie_player, .cozy-miruro-player) .cozy-furigana::after,
+  #movie_player .cozy-furigana::before,
+  #movie_player .cozy-furigana::after,
   #movie_player .cozy-dual-status {
     translate: none;
     transition-property: opacity, color, box-shadow;
   }
 
-  :is(#movie_player, .cozy-miruro-player) .cozy-furigana::before,
-  :is(#movie_player, .cozy-miruro-player) .cozy-furigana::after {
+  #movie_player .cozy-furigana::before,
+  #movie_player .cozy-furigana::after {
     translate: -50% 0;
   }
-}
-
-.cozy-miruro-player .cozy-dual-captions {
-  bottom: 24%;
-  font-size: clamp(16px, 2vw, 30px);
-}
-
-.cozy-miruro-positioned {
-  position: relative;
-}
-
-.cozy-miruro-tools {
-  margin-block: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  color: white;
-  font: 500 13px/1.4 system-ui, sans-serif;
-}
-
-.cozy-miruro-tools button,
-.cozy-miruro-tools label,
-.cozy-miruro-tools [role="status"]:not(:empty) {
-  padding: 6px 9px;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 82%);
-  color: inherit;
-}
-
-.cozy-miruro-tools button {
-  border: 1px solid rgb(255 255 255 / 35%);
-  cursor: pointer;
-}
-
-.cozy-miruro-tools input[type="number"] {
-  width: 5em;
-  margin-inline-start: 6px;
-  background: transparent;
-  color: inherit;
 }
