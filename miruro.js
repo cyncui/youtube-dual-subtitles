@@ -1,4 +1,29 @@
 (() => {
+  const miruroOrigin = 'https://www.miruro.cx';
+  const playerOrigin = 'https://strm.cx';
+  const embedded = location.origin === playerOrigin;
+  if (embedded && (window.parent === window || location.ancestorOrigins[0] !== miruroOrigin)) return;
+
+  function episodeAtLocation() {
+    return location.pathname.startsWith('/watch/') ?
+      location.pathname + '?' + (new URLSearchParams(location.search).get('ep') ?? '1') : null;
+  }
+
+  let embeddedEpisode;
+  if (embedded) {
+    window.addEventListener('message', event => {
+      if (event.origin === miruroOrigin && event.source === window.parent && event.data?.type === 'cozy-miruro-episode') {
+        embeddedEpisode = event.data.episode;
+      }
+    });
+  } else {
+    // The embedded player has its own URL, which stays the same when Miruro switches episodes.
+    setInterval(() => {
+      const frame = document.querySelector('strmcx-embed')?.shadowRoot?.querySelector('iframe');
+      frame?.contentWindow?.postMessage({ type: 'cozy-miruro-episode', episode: episodeAtLocation() }, playerOrigin);
+    }, 500);
+  }
+
   const tools = document.createElement('div');
   tools.className = 'cozy-miruro-tools';
   const open = document.createElement('button');
@@ -69,8 +94,7 @@
   }
 
   function refresh() {
-    const id = location.pathname.startsWith('/watch/') ?
-      location.pathname + '?' + (new URLSearchParams(location.search).get('ep') ?? '1') : null;
+    const id = embedded ? embeddedEpisode : episodeAtLocation();
     if (episode !== id) {
       episode = id;
       clear();

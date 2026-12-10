@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "English + Japanese Subtitles for YouTube",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "minimum_chrome_version": "120",
   "description": "Show Japanese and English captions on YouTube and load Japanese subtitle files on Miruro.",
   "content_scripts": [{
@@ -16,9 +16,14 @@
     "matches": ["https://www.miruro.cx/*"],
     "js": ["miruro.js"],
     "css": ["captions.css"]
+  }, {
+    "matches": ["https://strm.cx/*"],
+    "js": ["vendor/kuromoji/kuromoji.js", "furigana.js", "miruro.js"],
+    "css": ["captions.css"],
+    "all_frames": true
   }],
   "web_accessible_resources": [{
     "resources": ["vendor/kuromoji/dict/*.dat.gz", "fonts/ZenMaruGothic-Medium.ttf", "fonts/ZenMaruGothic-Bold.ttf"],
-    "matches": ["https://www.youtube.com/*", "https://www.miruro.cx/*"]
+    "matches": ["https://www.youtube.com/*", "https://www.miruro.cx/*", "https://strm.cx/*"]
   }]
 }
