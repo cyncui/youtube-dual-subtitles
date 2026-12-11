@@ -21,13 +21,25 @@ Hover over a kanji word to see its reading. The dictionary runs in your browser.
 
 ## If the button is missing
 
-Check YouTube's subtitle menu for both English and Japanese. The extension uses tracks that already exist on the video, including auto-generated tracks. It does not request auto-translation.
+Check YouTube's subtitle menu for both English and Japanese. The extension uses tracks that already exist on the video, including auto-generated tracks. A video that has only a Japanese track gets no button.
 
 If **EN/JA** appears but the tracks fail to load, turn on YouTube's **CC**, wait for a caption, then try **EN/JA** again. This gives the extension another way to load the tracks through YouTube's player. Try [Stanford's commencement video](https://www.youtube.com/watch?v=UF8uR6Z6KLc) if you need a video with both tracks.
 
+## When the English is out of step
+
+Some uploaded English tracks put their lines on the wrong Japanese timestamps. A dropped line moves every later line one slot early, so the English can end up a minute or more ahead of the Japanese.
+
+The extension checks the English against YouTube's auto-translation of the Japanese track, which has the same timing as the Japanese. A line that matches the auto-translation at its own time stays where it is. A line that matches it somewhere else moves there. If too few lines match anywhere, the extension shows the auto-translation instead of the uploaded English. Hover over **EN/JA** to see whether it moved lines or switched to the auto-translation.
+
+English past the end of a short Japanese track is left alone. To run the alignment tests, use Node 20 or later:
+
+```bash
+node --test
+```
+
 ## Privacy and credits
 
-The extension runs on desktop YouTube and requests captions from YouTube. Kuromoji looks up readings in your browser. The extension collects no analytics and requires no separate account.
+The extension runs on desktop YouTube and requests captions, including the English auto-translation of the Japanese track, from YouTube. Kuromoji looks up readings in your browser. The extension collects no analytics and requires no separate account.
 
 - [Kuromoji 0.1.2](https://github.com/takuyaa/kuromoji.js), with its [license](vendor/kuromoji/LICENSE-2.0.txt) and [dictionary notices](vendor/kuromoji/NOTICE.md). The bundled browser loader normalizes extension URLs for local dictionary requests.
 - [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic), bundled under the [SIL Open Font License](fonts/OFL.txt).

@@ -20,7 +20,7 @@
     }
   }
 
-  async function loadTrack(track, signal, context) {
+  function trackURL(track, context) {
     const url = new URL(track.baseUrl, location.origin);
     if (url.origin !== location.origin || url.pathname !== '/api/timedtext') {
       throw new Error('Unexpected caption URL');
@@ -33,7 +33,7 @@
       }
     }
     url.searchParams.set('fmt', 'json3');
-    return fetchCues(url, signal);
+    return url;
   }
 
   async function fetchCues(url, signal) {
@@ -43,7 +43,7 @@
     });
     if (!response.ok) throw new Error('Caption request failed');
     const body = (await response.text()).trim();
-    const splitTimedCues = url.searchParams.get('lang')?.split('-')[0] === 'ja';
+    const splitTimedCues = url.searchParams.get('lang')?.split('-')[0] === 'ja' && !url.searchParams.has('tlang');
     const cues = body.startsWith('<') ? parseXmlCues(body, splitTimedCues) : parseJsonCues(body, splitTimedCues);
     if (!cues.length) throw new Error('Empty caption track');
     return cues.sort((a, b) => a.start - b.start);
@@ -144,21 +144,18 @@
       throw new Error('Native captions are unavailable');
     }
     try {
-      const loaded = [];
+      const loaded = { urls: [], cues: [] };
       for (const track of tracks) {
         signal.throwIfAborted();
-        const existing = performance.getEntriesByType('resource').reverse()
+        let url = performance.getEntriesByType('resource').reverse()
           .map(entry => nativeCaptionURL(entry, id, track)).find(Boolean);
-        if (existing) {
-          try {
-            loaded.push(await fetchCues(existing, signal));
-            continue;
-          } catch {
-            signal.throwIfAborted();
-          }
+        let cues = url && await fetchCues(url, signal).catch(() => signal.throwIfAborted());
+        if (!cues) {
+          url = await requestNativeCaptionURL(player, id, track, signal);
+          cues = await fetchCues(url, signal);
         }
-        const url = await requestNativeCaptionURL(player, id, track, signal);
-        loaded.push(await fetchCues(url, signal));
+        loaded.urls.push(url);
+        loaded.cues.push(cues);
       }
       return loaded;
     } finally {
@@ -166,13 +163,29 @@
     }
   }
 
-  async function loadCaptions(player, videoId, tracks, signal) {
+  async function loadTracks(player, videoId, tracks, signal) {
     const context = playerCaptionContext(videoId);
-    const results = await Promise.allSettled(tracks.map(track => loadTrack(track, signal, context)));
+    const urls = [];
+    const results = await Promise.allSettled(tracks.map(async (track, index) => {
+      urls[index] = trackURL(track, context);
+      return fetchCues(urls[index], signal);
+    }));
     signal.throwIfAborted();
     return results.every(result => result.status === 'fulfilled')
-      ? results.map(result => result.value)
+      ? { urls, cues: results.map(result => result.value) }
       : loadFromPlayer(player, videoId, tracks, signal);
+  }
+
+  // Uploaded English tracks are sometimes out of step with the Japanese one. YouTube's
+  // translation of the Japanese track shares its timing, so cozyAlignEnglish matches the
+  // uploaded lines against it, or shows the translation when they can't be lined up.
+  async function loadCaptions(player, videoId, tracks, signal) {
+    const { urls: [japaneseURL], cues: [japanese, english] } = await loadTracks(player, videoId, tracks, signal);
+    const translatedURL = new URL(japaneseURL);
+    translatedURL.searchParams.set('tlang', 'en');
+    const translated = await fetchCues(translatedURL, signal).catch(() => signal.throwIfAborted());
+    const aligned = cozyAlignEnglish(english, translated);
+    return { cues: [japanese, aligned.cues], englishSource: aligned.source };
   }
 
   function captionAt(cues, time) {
@@ -186,6 +199,11 @@
     const cue = cues[low - 1];
     return cue && time < cue.end ? cue.text : '';
   }
+
+  const ENGLISH_SOURCE_TITLES = {
+    realigned: 'English and Japanese subtitles. The English track was out of step, so its lines were moved to match the Japanese.',
+    translated: 'English and Japanese subtitles. The English track could not be matched to the Japanese, so the English is YouTube\'s auto-translation.',
+  };
 
   const button = document.createElement('button');
   button.className = 'ytp-button cozy-dual-toggle';
@@ -213,12 +231,13 @@
   let videoId;
   let request;
   let captions;
+  let englishSource;
   let available;
   let failed = false;
 
   function reset() {
     request?.abort();
-    request = captions = undefined;
+    request = captions = englishSource = undefined;
     failed = false;
     button.setAttribute('aria-pressed', 'false');
     player?.classList.remove('cozy-dual-active');
@@ -264,7 +283,7 @@
       const disabled = Boolean(request) || !video;
       if (button.disabled !== disabled) button.disabled = disabled;
       const title = failed ? 'Could not load both tracks. Turn on YouTube CC, then try EN/JA again.'
-        : request ? 'Loading both tracks…' : 'English and Japanese subtitles';
+        : request ? 'Loading both tracks…' : ENGLISH_SOURCE_TITLES[englishSource] ?? 'English and Japanese subtitles';
       if (button.title !== title) button.title = title;
     } else {
       button.remove();
@@ -293,7 +312,7 @@
       const loaded = await loadCaptions(player, videoId, available, controller.signal);
       refresh();
       if (request !== controller) return;
-      captions = loaded;
+      ({ cues: captions, englishSource } = loaded);
       button.setAttribute('aria-pressed', 'true');
     } catch {
       if (request === controller) {
